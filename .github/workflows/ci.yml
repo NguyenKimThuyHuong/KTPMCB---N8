@@ -1,0 +1,47 @@
+name: COMP1307 CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    env:
+      APP_MODE: mock
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest with branch coverage
+        run: |
+          python -m pytest tests/unit \
+            --cov=app.validators \
+            --cov=app.parser \
+            --cov-branch \
+            --cov-fail-under=80 \
+            --cov-report=term-missing \
+            --cov-report=html \
+            --junitxml=pytest-report.xml
+
+      - name: Upload coverage and JUnit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            htmlcov/
+            pytest-report.xml
